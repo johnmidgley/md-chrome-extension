@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Markdown Viewer",
+  "version": "1.0.0",
+  "description": "Renders Markdown files with GitHub-style formatting",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*/*.md",
+        "file:///*/*.markdown",
+        "file:///*/*.mdown",
+        "file:///*/*.mkd",
+        "file:///*/*.mkdn"
+      ],
+      "js": ["lib/marked.min.js", "lib/highlight.min.js", "content.js"],
+      "css": ["styles/github-markdown.css", "styles/highlight.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["styles/*", "lib/*"],
+      "matches": ["file:///*"]
+    }
+  ]
+}
