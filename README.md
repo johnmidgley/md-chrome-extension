@@ -8,7 +8,7 @@ A Chrome extension that renders Markdown files with beautiful GitHub-style forma
 - **Syntax Highlighting** - Code blocks are highlighted using highlight.js
 - **Dark/Light Mode** - Automatically matches your system preference
 - **Raw Toggle** - Switch between rendered and raw markdown view
-- **Local File Support** - View `.md` files directly from your filesystem
+- **Local & Remote File Support** - View `.md` files from your filesystem (`file://`) or served over the web (`http://` / `https://`, e.g. raw GitHub links)
 
 ## Installation
 
@@ -31,7 +31,9 @@ To view local markdown files:
 
 ## Usage
 
-Simply open any `.md`, `.markdown`, `.mdown`, `.mkd`, or `.mkdn` file in Chrome using a `file://` URL. The extension will automatically render it with GitHub styling.
+Open any `.md`, `.markdown`, `.mdown`, `.mkd`, or `.mkdn` file in Chrome — either from your filesystem (`file://`) or from a web server (`http://` / `https://`, such as a raw GitHub URL). The extension will automatically render it with GitHub styling.
+
+> **Note:** For remote files, the server must serve the markdown as displayable text (`Content-Type: text/plain` or `text/markdown`). If a server sends the file as a download (`application/octet-stream`) or as pre-rendered HTML, Chrome won't expose the raw markdown for the extension to render.
 
 ### Supported Markdown Features
 

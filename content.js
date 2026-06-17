@@ -5,9 +5,11 @@
 
   // Check if the page is a raw markdown file
   function isMarkdownFile() {
-    const url = window.location.href.toLowerCase();
+    // Use the pathname so query strings (?token=...) and fragments (#section),
+    // which are common on http(s) URLs, don't defeat the extension check.
+    const pathname = window.location.pathname.toLowerCase();
     const mdExtensions = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn'];
-    return mdExtensions.some(ext => url.endsWith(ext));
+    return mdExtensions.some(ext => pathname.endsWith(ext));
   }
 
   // Get the raw markdown content from the page

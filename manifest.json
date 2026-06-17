@@ -26,7 +26,17 @@
         "file:///*/*.markdown",
         "file:///*/*.mdown",
         "file:///*/*.mkd",
-        "file:///*/*.mkdn"
+        "file:///*/*.mkdn",
+        "http://*/*.md",
+        "http://*/*.markdown",
+        "http://*/*.mdown",
+        "http://*/*.mkd",
+        "http://*/*.mkdn",
+        "https://*/*.md",
+        "https://*/*.markdown",
+        "https://*/*.mdown",
+        "https://*/*.mkd",
+        "https://*/*.mkdn"
       ],
       "js": ["lib/marked.min.js", "lib/highlight.min.js", "content.js"],
       "css": ["styles/github-markdown.css", "styles/highlight.css"],
@@ -36,7 +46,7 @@
   "web_accessible_resources": [
     {
       "resources": ["styles/*", "lib/*"],
-      "matches": ["file:///*"]
+      "matches": ["file:///*", "http://*/*", "https://*/*"]
     }
   ]
 }
