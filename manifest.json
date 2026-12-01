@@ -23,30 +23,32 @@
     {
       "matches": [
         "file:///*/*.md",
+        "*://*/*.md",
+        "*://*/*.md?*",
         "file:///*/*.markdown",
+        "*://*/*.markdown",
+        "*://*/*.markdown?*",
         "file:///*/*.mdown",
+        "*://*/*.mdown",
+        "*://*/*.mdown?*",
         "file:///*/*.mkd",
+        "*://*/*.mkd",
+        "*://*/*.mkd?*",
         "file:///*/*.mkdn",
-        "http://*/*.md",
-        "http://*/*.markdown",
-        "http://*/*.mdown",
-        "http://*/*.mkd",
-        "http://*/*.mkdn",
-        "https://*/*.md",
-        "https://*/*.markdown",
-        "https://*/*.mdown",
-        "https://*/*.mkd",
-        "https://*/*.mkdn"
+        "*://*/*.mkdn",
+        "*://*/*.mkdn?*"
       ],
-      "js": ["lib/marked.min.js", "lib/highlight.min.js", "content.js"],
-      "css": ["styles/github-markdown.css", "styles/highlight.css"],
+      "js": [
+        "lib/marked.min.js",
+        "lib/purify.min.js",
+        "lib/highlight.min.js",
+        "content.js"
+      ],
+      "css": [
+        "styles/github-markdown.css",
+        "styles/highlight.css"
+      ],
       "run_at": "document_end"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["styles/*", "lib/*"],
-      "matches": ["file:///*", "http://*/*", "https://*/*"]
     }
   ]
 }

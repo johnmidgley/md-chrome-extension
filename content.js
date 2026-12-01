@@ -3,13 +3,43 @@
 (function() {
   'use strict';
 
-  // Check if the page is a raw markdown file
+  const MD_EXTENSIONS = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn'];
+  const RAW_CONTENT_TYPES = ['text/plain', 'text/markdown', 'text/x-markdown'];
+
+  // Check if the page is a raw markdown file being displayed as text.
+  // Pages like github.com/.../README.md are HTML and must be left alone.
   function isMarkdownFile() {
-    // Use the pathname so query strings (?token=...) and fragments (#section),
-    // which are common on http(s) URLs, don't defeat the extension check.
-    const pathname = window.location.pathname.toLowerCase();
-    const mdExtensions = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn'];
-    return mdExtensions.some(ext => pathname.endsWith(ext));
+    const path = window.location.pathname.toLowerCase();
+    if (!MD_EXTENSIONS.some(ext => path.endsWith(ext))) {
+      return false;
+    }
+    return RAW_CONTENT_TYPES.includes((document.contentType || '').toLowerCase());
+  }
+
+  function getFileName() {
+    try {
+      return decodeURIComponent(window.location.pathname.split('/').pop());
+    } catch (e) {
+      return window.location.pathname.split('/').pop();
+    }
+  }
+
+  // Markdown may come from any website, so strip scripts/event handlers
+  function renderToSafeHtml(markdown) {
+    const html = marked.parse(markdown);
+    return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : '';
+  }
+
+  // marked v5+ ignores the `highlight` option, so highlight after rendering
+  function highlightCode(root) {
+    if (typeof hljs === 'undefined') return;
+    root.querySelectorAll('pre code').forEach(el => {
+      try {
+        hljs.highlightElement(el);
+      } catch (e) {
+        console.warn('Highlight error:', e);
+      }
+    });
   }
 
   // Get the raw markdown content from the page
@@ -34,24 +64,7 @@
       gfm: true,
       breaks: true,
       headerIds: true,
-      mangle: false,
-      highlight: function(code, lang) {
-        if (typeof hljs !== 'undefined' && lang && hljs.getLanguage(lang)) {
-          try {
-            return hljs.highlight(code, { language: lang }).value;
-          } catch (e) {
-            console.warn('Highlight error:', e);
-          }
-        }
-        if (typeof hljs !== 'undefined') {
-          try {
-            return hljs.highlightAuto(code).value;
-          } catch (e) {
-            console.warn('Highlight auto error:', e);
-          }
-        }
-        return code;
-      }
+      mangle: false
     });
 
     return true;
@@ -62,6 +75,7 @@
     const container = document.createElement('div');
     container.className = 'markdown-body';
     container.innerHTML = html;
+    highlightCode(container);
     return container;
   }
 
@@ -74,13 +88,12 @@
     const header = document.createElement('div');
     header.className = 'md-viewer-header';
     
-    const fileName = decodeURIComponent(window.location.pathname.split('/').pop());
     header.innerHTML = `
       <div class="md-viewer-title">
         <svg class="octicon" viewBox="0 0 16 16" width="16" height="16">
           <path fill-rule="evenodd" d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0113.25 16h-9.5A1.75 1.75 0 012 14.25V1.75zm1.75-.25a.25.25 0 00-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 00.25-.25V4.664a.25.25 0 00-.073-.177l-2.914-2.914a.25.25 0 00-.177-.073H3.75z"></path>
         </svg>
-        <span>${fileName}</span>
+        <span class="md-viewer-filename"></span>
       </div>
       <div class="md-viewer-actions">
         <button id="md-toggle-raw" class="md-viewer-btn" title="Toggle raw markdown">
@@ -92,6 +105,8 @@
       </div>
     `;
     
+    // Set via textContent: the file name comes from the URL and must not be parsed as HTML
+    header.querySelector('.md-viewer-filename').textContent = getFileName();
     wrapper.appendChild(header);
     
     const content = document.createElement('div');
@@ -113,7 +128,7 @@
     
     if (isShowingRaw) {
       // Show rendered
-      const html = marked.parse(originalContent);
+      const html = renderToSafeHtml(originalContent);
       const container = createMarkdownContainer(html);
       content.innerHTML = '';
       content.appendChild(container);
@@ -290,7 +305,7 @@
     }
 
     // Parse markdown to HTML
-    const html = marked.parse(originalContent);
+    const html = renderToSafeHtml(originalContent);
 
     // Clear the body and add our styled content
     document.body.innerHTML = '';
@@ -307,8 +322,7 @@
     document.getElementById('md-toggle-raw').addEventListener('click', toggleRawView);
 
     // Update page title
-    const fileName = decodeURIComponent(window.location.pathname.split('/').pop());
-    document.title = fileName;
+    document.title = getFileName();
   }
 
   // Wait for DOM to be ready
