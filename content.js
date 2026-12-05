@@ -42,14 +42,59 @@
     });
   }
 
+  // Windows-1252 code points for bytes 0x80-0x9F (per the WHATWG Encoding
+  // spec). Bytes 0x81, 0x8D, 0x8F, 0x90, 0x9D map to themselves.
+  const WIN1252_HIGH = [
+    0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+    0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,
+    0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+    0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178
+  ];
+  const WIN1252_REVERSE = new Map(WIN1252_HIGH.map((cp, i) => [cp, 0x80 + i]));
+
+  // Chrome serves local .md files (and many servers serve .md) as text/plain
+  // without a charset, so the page gets decoded as Windows-1252 and UTF-8
+  // text turns into mojibake (e.g. "‖" -> "â€–"). That decoding maps each
+  // byte to exactly one character, so we can recover the original bytes and
+  // re-decode them as UTF-8. If the bytes aren't valid UTF-8, the file really
+  // was Latin-1/Windows-1252 and we keep the text as-is.
+  function fixMisdecodedUtf8(text) {
+    const charset = (document.characterSet || '').toLowerCase();
+    if (charset !== 'windows-1252' && charset !== 'iso-8859-1') {
+      return text;
+    }
+    // Pure ASCII needs no fixing.
+    if (!/[^\x00-\x7F]/.test(text)) {
+      return text;
+    }
+
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) {
+      const cp = text.charCodeAt(i);
+      if (cp < 0x80 || (cp >= 0xA0 && cp <= 0xFF)) {
+        bytes[i] = cp;
+      } else if (WIN1252_REVERSE.has(cp)) {
+        bytes[i] = WIN1252_REVERSE.get(cp);
+      } else {
+        return text; // Not something Windows-1252 decoding could produce.
+      }
+    }
+
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (e) {
+      return text;
+    }
+  }
+
   // Get the raw markdown content from the page
   function getRawMarkdown() {
     // For file:// URLs, the content is usually in a <pre> tag or body directly
     const pre = document.querySelector('pre');
-    if (pre) {
-      return pre.textContent;
-    }
-    return document.body.textContent || document.body.innerText;
+    const text = pre
+      ? pre.textContent
+      : (document.body.textContent || document.body.innerText);
+    return fixMisdecodedUtf8(text);
   }
 
   // Configure marked options
